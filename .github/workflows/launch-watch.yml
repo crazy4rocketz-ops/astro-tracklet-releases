@@ -1,0 +1,37 @@
+# Delivers Astro-Tracklet's launch alerts (first outside download, new users, contributions, feedback)
+# to the developer's phone. The community server works out what's new and queues the alerts; this job
+# tells it the current download total, collects the alerts and sends them to a private ntfy topic.
+# (ntfy and GitHub rate-limit the server's shared Cloudflare addresses, so it can't do this itself.)
+name: launch watch
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report downloads and deliver queued alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH_SECRET: ${{ secrets.WATCH_SECRET }}
+          NOTIFY_TOPIC: ${{ secrets.NOTIFY_TOPIC }}
+          SERVER: https://tracklet-community.tracklet-community.workers.dev
+        run: |
+          set -euo pipefail
+          total=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '[.[].assets[].download_count] | add // 0')
+          echo "downloads: $total"
+          curl -sf -X POST -H "authorization: Bearer $WATCH_SECRET" -H "content-type: application/json" \
+               -d "{\"downloads\": $total}" "$SERVER/v1/watch/drain" > pending.json
+          n=$(jq '.pending | length' pending.json)
+          echo "alerts to deliver: $n"
+          jq -c '.pending[]' pending.json | while read -r m; do
+            echo "$m" | jq --arg t "$NOTIFY_TOPIC" '. + {topic: $t}' \
+              | curl -sf -H "content-type: application/json" -d @- https://ntfy.sh/ > /dev/null
+          done
