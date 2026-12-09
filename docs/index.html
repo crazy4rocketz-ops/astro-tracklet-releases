@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro-Tracklet: find asteroids, comets and variable stars in your astrophotos</title>
+<meta name="description" content="Free desktop app for Windows and Mac. Point it at a night's light frames: it finds moving asteroids and comets, new supernovae and variable stars, and prepares the reports. Try the demo night, no data needed.">
+<meta property="og:title" content="Astro-Tracklet">
+<meta property="og:description" content="Find asteroids, comets, supernovae and variable stars in the astrophotos you already take.">
+<meta property="og:image" content="img/sky_moving.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☄️</text></svg>">
+<style>
+  :root {
+    --bg: #070b14; --panel: #0e1524; --panel2: #131c30; --border: #1f2b45;
+    --text: #e2e8f0; --muted: #8b9ab4; --cyan: #22d3ee; --indigo: #818cf8; --fuchsia: #e879f9;
+    --emerald: #34d399; --amber: #fbbf24; --rose: #fb7185;
+    --grad: linear-gradient(90deg, var(--cyan), var(--indigo) 55%, var(--fuchsia));
+  }
+  * { box-sizing: border-box; }
+  img { max-width: 100%; }
+  .split > *, .grid > *, .steps > *, .cards > *, .hero > * { min-width: 0; }
+  h1, h2 { overflow-wrap: anywhere; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent), radial-gradient(1px 1px at 73% 9%, #fff6 50%, transparent),
+      radial-gradient(1px 1px at 41% 63%, #fff5 50%, transparent), radial-gradient(1.5px 1.5px at 88% 47%, #fff7 50%, transparent),
+      radial-gradient(1px 1px at 23% 84%, #fff5 50%, transparent), radial-gradient(1px 1px at 61% 32%, #fff4 50%, transparent),
+      radial-gradient(1.5px 1.5px at 7% 52%, #fff6 50%, transparent), radial-gradient(1px 1px at 94% 88%, #fff5 50%, transparent),
+      radial-gradient(900px 500px at 80% -10%, #818cf81a, transparent), radial-gradient(700px 500px at -10% 30%, #22d3ee12, transparent); }
+  a { color: var(--cyan); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .logo { font-weight: 800; letter-spacing: .14em; font-size: 18px; background: var(--grad);
+          -webkit-background-clip: text; background-clip: text; color: transparent; text-decoration: none; }
+  nav .links a { color: var(--muted); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav .links a:hover { color: var(--text); }
+  .hero { display: grid; grid-template-columns: 1fr; gap: 36px; padding: 40px 0 24px; text-align: center; }
+  h1 { font-size: clamp(34px, 5.2vw, 58px); line-height: 1.08; margin: 0 auto; max-width: 900px; letter-spacing: -.02em; }
+  h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--muted); font-size: clamp(17px, 2vw, 20px); max-width: 720px; margin: 18px auto 0; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 12px;
+         font-weight: 650; text-decoration: none; font-size: 16px; border: 1px solid var(--border); color: var(--text);
+         background: var(--panel2); transition: transform .12s ease, box-shadow .12s ease; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px #22d3ee22; }
+  .btn.primary { background: var(--grad); color: #0a0f1c; border: 0; }
+  .btn small { font-weight: 500; opacity: .75; font-size: 13px; }
+  .fine { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .shot { border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 30px 80px #000a, 0 0 0 1px #ffffff08;
+          width: 100%; height: auto; display: block; background: var(--panel); }
+  section { padding: 72px 0 8px; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 10px; letter-spacing: -.01em; }
+  .kicker { color: var(--cyan); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  .sub { color: var(--muted); max-width: 760px; margin: 0 0 28px; }
+  .split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: center; }
+  .split.rev { grid-template-columns: 1fr 1.05fr; }
+  .split.rev > :first-child { order: 2; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--border);
+          border-radius: 14px; padding: 22px; }
+  .card h3 { margin: 4px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+         background: var(--grad); color: #0a0f1c; font-weight: 800; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .icon { font-size: 26px; }
+  ul.ticks { list-style: none; padding: 0; margin: 16px 0 0; }
+  ul.ticks li { padding-left: 28px; position: relative; margin: 8px 0; color: var(--text); }
+  ul.ticks li::before { content: "✓"; position: absolute; left: 0; color: var(--emerald); font-weight: 800; }
+  .pulse { display: flex; gap: 22px; align-items: center; }
+  .pulse img { width: 240px; height: auto; border-radius: 12px; border: 1px solid var(--border); image-rendering: pixelated; }
+  .honest { border-left: 3px solid var(--amber); }
+  .dl { text-align: center; }
+  .dl .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; text-align: left; margin-top: 26px; }
+  .dl .card .btn { margin-top: 14px; }
+  .pill { display: inline-block; font-size: 12.5px; color: var(--muted); border: 1px solid var(--border);
+          border-radius: 99px; padding: 2px 10px; margin-left: 6px; vertical-align: middle; }
+  code { background: var(--panel2); border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  footer { color: var(--muted); font-size: 14px; padding: 60px 0 40px; text-align: center; }
+  @media (max-width: 860px) {
+    .split, .split.rev, .steps, .grid, .dl .cards { grid-template-columns: 1fr; }
+    .split.rev > :first-child { order: 0; }
+    nav .links { display: none; }
+    .pulse { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="#">ASTRO-TRACKLET</a>
+    <div class="links">
+      <a href="#demo">Demo night</a><a href="#what">What it finds</a><a href="#honest">What to expect</a>
+      <a href="#privacy">Privacy</a><a href="#download">Download</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Find asteroids, comets and variable stars <span class="g">in the astrophotos you already take</span></h1>
+      <p class="lede">Point Astro-Tracklet at a night's light frames. It finds what moves, what's new and
+        what changes brightness, tells you what's worth reporting, and prepares the reports. Then you make
+        your pretty picture from the same frames, as usual.</p>
+      <div class="cta">
+        <a class="btn primary" href="#download">⬇ Download free <small data-ver></small></a>
+        <a class="btn" href="#demo">🎬 Try the demo night first</a>
+      </div>
+      <p class="fine">Windows and Mac · no account · no data of your own needed to try it</p>
+    </div>
+    <img class="shot" src="img/sky_moving.jpg" alt="Astro-Tracklet's Sky page: a star field with four moving asteroids circled and listed with their speed and brightness">
+  </header>
+
+  <section id="how">
+    <div class="kicker">How it works</div>
+    <h2>One button for the whole night</h2>
+    <p class="sub">No stacking, no settings to tune. Astro-Tracklet reads the frames straight from your
+      ASIAIR, N.I.N.A., SharpCap or camera card.</p>
+    <div class="steps">
+      <div class="card"><span class="num">1</span><h3>Open a night</h3>
+        <p>FITS or camera raw (Sony, Canon, Nikon, Fuji and more). It plate-solves every frame
+          against the Gaia catalogue, even when the files have no pointing information.</p></div>
+      <div class="card"><span class="num">2</span><h3>🌙 Process my night</h3>
+        <p>It removes the static sky and stacks the frames along thousands of possible paths
+          (shift-and-add), so asteroids too faint to see in any single frame add up and appear.</p></div>
+      <div class="card"><span class="num">3</span><h3>Read the morning summary</h3>
+        <p>What's urgent, what's ready to submit, and what to image next, with every result explained
+          in plain language. Known objects are identified for you.</p></div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="split">
+      <img class="shot" src="img/run_done.jpg" alt="Astro-Tracklet processing the demo night, showing each step on the frames">
+      <div>
+        <div class="kicker">Try it in five minutes</div>
+        <h2>🎬 The demo night</h2>
+        <p class="sub" style="margin-bottom:0">No frames of your own yet, or clouds all week? Press
+          <b>Try a demo night</b>. Astro-Tracklet makes a realistic night of 40 frames of the real stars
+          near the Andromeda Galaxy, with four asteroids and a variable star hidden in them, and you
+          find them with every step it uses on real data.</p>
+        <ul class="ticks">
+          <li>Watch each step on the actual frames: stars matched, sky removed, the search building up</li>
+          <li>Demo results are labelled "demo" and never reported or shared</li>
+          <li>Needs the internet once, to fetch the real stars of the field</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="what">
+    <div class="kicker">What it finds</div>
+    <h2>More than asteroids</h2>
+    <p class="sub">One night of frames, several kinds of science. Turn on what you're interested in.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">☄️</div><h3>Asteroids and comets</h3>
+        <p>Faint movers found by synthetic tracking, fast near-Earth objects and their streaks, and
+          comets with a fuzzy coma. Known objects are identified; the rest are checked against
+          other surveys.</p></div>
+      <div class="card"><div class="icon">💥</div><h3>Supernovae and new sources</h3>
+        <p>Galaxies in your field are compared with a deep survey reference, so a new point of light
+          stands out. Ready for a Transient Name Server report.</p></div>
+      <div class="card"><div class="icon">🌟</div><h3>Variable stars</h3>
+        <p>Every star in the field is followed through the night. Known variables are measured for
+          AAVSO; new ones are flagged with their light curve.</p></div>
+      <div class="card"><div class="icon">🪐</div><h3>Orbits in 3D</h3>
+        <p>See where your catches are among the planets, with every orbit their motion allows. Link
+          a second night and the orbit narrows down.</p></div>
+      <div class="card"><div class="icon">📝</div><h3>Reports, ready to send</h3>
+        <p>Minor Planet Center (ADES), AAVSO WebObs, TNS and VSX, prepared and checked. Nothing is
+          ever sent without you pressing Send.</p></div>
+      <div class="card"><div class="icon">☾</div><h3>Tonight's plan</h3>
+        <p>What to image next to confirm your candidates, the asteroid occultations you can observe,
+          and how deep your own setup really goes.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="split rev">
+      <img class="shot" src="img/orbits.jpg" alt="The 3D orbit viewer: the inner planets, the asteroid belt and the possible orbits of four newly found asteroids">
+      <div>
+        <div class="kicker">See it</div>
+        <h2>🪐 Your catches among the planets</h2>
+        <p class="sub" style="margin-bottom:18px">A single night gives a short track. Astro-Tracklet shows
+          every orbit that fits it, against 4,300 known asteroids, and you can play time forward and back.</p>
+        <div class="pulse">
+          <img src="img/pulse.gif" alt="Animation of a variable star brightening and fading through the night">
+          <p class="sub" style="margin:0">And every variable star you measure becomes a short animation of it
+            pulsing through your night, ready to post.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="split">
+      <div>
+        <div class="kicker">Small telescopes welcome</div>
+        <h2>Made for the gear you already have</h2>
+        <p class="sub" style="margin-bottom:0">Developed and tested on a 51 mm refractor with a
+          consumer camera. On a 45-minute sequence of the M101 field it found planted test asteroids
+          down to magnitude 16 with no false alarms, and a whole night goes deeper.</p>
+        <ul class="ticks">
+          <li>ASIAIR, N.I.N.A., SharpCap, APT, Ekos and other capture software</li>
+          <li>Camera raw files straight from the card</li>
+          <li>Uses your graphics card when it can; works without one</li>
+          <li>Simple mode for your first nights, with a glossary for every term</li>
+        </ul>
+      </div>
+      <img class="shot" src="img/sky_variables.jpg" alt="The variable-star table with a light curve and the pulsing star">
+    </div>
+  </section>
+
+  <section id="honest">
+    <div class="card honest">
+      <div class="kicker" style="color:var(--amber)">Honest expectations</div>
+      <h2 style="margin-top:6px">What a typical night gives you</h2>
+      <p class="sub" style="margin-bottom:10px">Most nights you'll measure known asteroids and variable
+        stars, check candidates other observers posted, and put your patch of sky on record. That's real,
+        useful science. A brand-new discovery is possible but rare: most objects brighter than about
+        magnitude 18 are already known. When you do catch something new, Astro-Tracklet walks you through
+        confirming it on a second night and reporting it.</p>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="kicker">Privacy</div>
+    <h2>Your location stays on your computer</h2>
+    <div class="grid">
+      <div class="card"><h3>📍 Never your location</h3><p>Orbits and predictions are computed locally.
+        Online catalogue lookups send only sky positions and times.</p></div>
+      <div class="card"><h3>🙈 Sharing you control</h3><p>The community map gets only the sky outline and
+        time of each sequence, under a random pseudonym. One switch turns it off; one button deletes it.</p></div>
+      <div class="card"><h3>✋ Nothing sent for you</h3><p>Reports, feedback and crash reports go out only
+        when you press Send, and you see exactly what's in them first.</p></div>
+    </div>
+  </section>
+
+  <section id="download" class="dl">
+    <div class="kicker">Download</div>
+    <h2>Get Astro-Tracklet <span class="pill" data-ver>free</span></h2>
+    <p class="sub" style="margin:0 auto">Once installed, it tells you when a new version is out and updates
+      with one click.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>🪟 Windows 10 and 11</h3>
+        <p>Installs for you only, no administrator needed.</p>
+        <a class="btn primary" href="https://github.com/crazy4rocketz-ops/astro-tracklet-releases/releases/latest/download/Astro-Tracklet-Setup.exe">
+          ⬇ Download for Windows <small data-size="Astro-Tracklet-Setup.exe"></small></a>
+        <p class="fine">The installer isn't code-signed yet, so Windows may say <i>"Windows protected your
+          PC"</i>. Click <b>More info → Run anyway</b>.</p>
+      </div>
+      <div class="card">
+        <h3>🍎 Mac with Apple silicon (M1 or later)</h3>
+        <p>Unzip and drag Astro-Tracklet to Applications.</p>
+        <a class="btn primary" href="https://github.com/crazy4rocketz-ops/astro-tracklet-releases/releases/latest/download/Astro-Tracklet-macos.zip">
+          ⬇ Download for Mac <small data-size="Astro-Tracklet-macos.zip"></small></a>
+        <p class="fine">The app isn't notarized yet. The first time, open it, then go to <b>System Settings →
+          Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+      </div>
+    </div>
+    <p class="fine">All versions and release notes:
+      <a href="https://github.com/crazy4rocketz-ops/astro-tracklet-releases/releases">github.com/crazy4rocketz-ops/astro-tracklet-releases</a></p>
+  </section>
+
+  <footer>
+    Questions, ideas or problems? Use <b>💬 Feedback</b> in the app (top right): no account needed, and the
+    answer shows up in the app.<br>
+    Star data: ESA Gaia DR3. Known objects: IMCCE SkyBoT, MPC, JPL.
+  </footer>
+</div>
+<script>
+  // Fill in the latest version and download sizes from GitHub (the page works without it).
+  fetch("https://api.github.com/repos/crazy4rocketz-ops/astro-tracklet-releases/releases/latest")
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel) return;
+      document.querySelectorAll("[data-ver]").forEach(e => e.textContent = rel.tag_name);
+      document.querySelectorAll("[data-size]").forEach(e => {
+        const a = (rel.assets || []).find(x => x.name === e.dataset.size);
+        if (a) e.textContent = Math.round(a.size / 1048576) + " MB";
+      });
+    }).catch(() => {});
+</script>
+</body>
+</html>
